@@ -68,3 +68,35 @@ export const AcpRegistrySettings = makeProviderSettingsSchema(
   },
 );
 export type AcpRegistrySettings = typeof AcpRegistrySettings.Type;
+
+export const MistralSettings = makeProviderSettingsSchema(
+  {
+    ...AcpRegistrySettings.fields,
+    enabled: Schema.Boolean.pipe(
+      Schema.withDecodingDefault(Effect.succeed(false)),
+      Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
+    ),
+    source: Schema.Literals(["registry", "local"]).pipe(
+      Schema.withDecodingDefault(Effect.succeed("local" as const)),
+      Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
+    ),
+    agentId: TrimmedString.pipe(
+      Schema.withDecodingDefault(Effect.succeed("mistral-vibe")),
+      Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
+    ),
+    commandPath: TrimmedString.pipe(
+      Schema.withDecodingDefault(Effect.succeed("vibe-acp")),
+      Schema.annotateKey({
+        title: "Binary path",
+        description:
+          "Path to Mistral Vibe's vibe-acp executable. Uses the installation alongside vibe when available.",
+        providerSettingsForm: { placeholder: "vibe-acp", clearWhenEmpty: "omit" },
+      }),
+    ),
+    authMethodId: TrimmedString.pipe(
+      Schema.withDecodingDefault(Effect.succeed("")),
+      Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
+    ),
+  },
+  { order: ["commandPath"] },
+);

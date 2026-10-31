@@ -646,6 +646,26 @@ export const makeAcpRegistryCatalog = Effect.fn("AcpRegistryCatalog.make")(funct
   const architecture = yield* HostProcess.Architecture;
   const hostEnvironment = yield* HostProcess.Environment;
   const resolveExecutable = yield* SpawnExecutableResolution;
+  const resolveLocalExecutable = Effect.fn("AcpRegistryCatalog.resolveLocalExecutable")(function* (
+    settings: AcpRegistrySettings,
+    environment: NodeJS.ProcessEnv,
+  ) {
+    const command = settings.commandPath.trim();
+    // A Homebrew vibe and an older uv vibe-acp can coexist on PATH.
+    if (settings.agentId === "mistral-vibe" && command === "vibe-acp") {
+      const vibe = resolveExecutable("vibe", platform, environment);
+      if (vibe !== undefined) {
+        const realVibe = yield* fileSystem.realPath(vibe).pipe(Effect.orElseSucceed(() => vibe));
+        const sibling = path.join(
+          path.dirname(realVibe),
+          platform === "win32" ? "vibe-acp.exe" : "vibe-acp",
+        );
+        const companion = resolveExecutable(sibling, platform, environment);
+        if (companion !== undefined) return companion;
+      }
+    }
+    return resolveExecutable(command, platform, environment);
+  });
   const platformTarget = resolveAcpRegistryPlatformTarget(platform, architecture);
   const registryUrl = input.registryUrl ?? ACP_REGISTRY_URL;
   const registryDirectory = path.join(input.cacheDir, "acp-registry");
@@ -1698,7 +1718,7 @@ export const makeAcpRegistryCatalog = Effect.fn("AcpRegistryCatalog.make")(funct
       if (settings.source === "local") {
         const command = settings.commandPath.trim();
         if (!command) return { status: "unconfigured" } as const;
-        const executable = resolveExecutable(command, platform, environment ?? hostEnvironment);
+        const executable = yield* resolveLocalExecutable(settings, environment ?? hostEnvironment);
         if (executable !== undefined) yield* validateLocalExecutable(executable);
         return executable === undefined
           ? ({
@@ -1818,7 +1838,7 @@ export const makeAcpRegistryCatalog = Effect.fn("AcpRegistryCatalog.make")(funct
           });
         }
         const env = environment ?? hostEnvironment;
-        const command = resolveExecutable(executable, platform, env);
+        const command = yield* resolveLocalExecutable(settings, env);
         if (command === undefined) {
           return yield* new AcpRegistryError({
             reason: "runner_unavailable",

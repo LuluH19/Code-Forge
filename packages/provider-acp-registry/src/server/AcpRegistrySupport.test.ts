@@ -5,7 +5,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
 } from "@t3tools/contracts";
-import { AcpRegistrySettings } from "../settings.ts";
+import { AcpRegistrySettings, MistralSettings } from "../settings.ts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { SpawnExecutableResolution } from "@t3tools/shared/shell";
 import * as Deferred from "effect/Deferred";
@@ -27,6 +27,7 @@ import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
 const registryUrl = "https://registry.test/registry.json";
 const archiveUrl = "https://registry.test/example-agent.bin";
 const decodeAcpRegistrySettings = Schema.decodeSync(AcpRegistrySettings);
+const decodeMistralSettings = Schema.decodeEffect(MistralSettings);
 const encodeUnknownJson = Schema.encodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
 
 function makeAgent(
@@ -222,6 +223,50 @@ describe("AcpRegistrySupport", () => {
       binaryTarget: { cmd: "./bin/example-agent-arm64.exe" },
     });
   });
+
+  it.effect("uses Mistral's matching CLI installation without downloading a registry agent", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const temp = yield* fs.makeTempDirectoryScoped({ prefix: "mistral-cli-" });
+      const root = yield* fs.realPath(temp);
+      for (const dir of ["bin", "current", "old"]) yield* fs.makeDirectory(`${root}/${dir}`);
+      for (const file of ["current/vibe", "current/vibe-acp", "old/vibe-acp"]) {
+        yield* fs.writeFileString(`${root}/${file}`, "#!/bin/sh\n");
+        yield* fs.chmod(`${root}/${file}`, 0o755);
+      }
+      yield* fs.symlink(`${root}/current/vibe`, `${root}/bin/vibe`);
+      const environment = { PATH: `${root}/bin:${root}/old` };
+      const catalog = yield* AcpRegistrySupport.makeAcpRegistryCatalog({
+        cacheDir: root,
+        toolsDir: `${root}/tools`,
+      });
+      const settings = yield* decodeMistralSettings({});
+      expect(yield* catalog.inspect(settings, environment)).toMatchObject({
+        status: "ready",
+        distribution: "local",
+      });
+      expect((yield* catalog.resolve(settings, "/workspace", environment)).spawn.command).toBe(
+        `${root}/current/vibe-acp`,
+      );
+      const explicit = { ...settings, commandPath: `${root}/old/vibe-acp` };
+      expect((yield* catalog.resolve(explicit, "/workspace", environment)).spawn.command).toBe(
+        `${root}/old/vibe-acp`,
+      );
+      yield* fs.remove(`${root}/current/vibe-acp`);
+      expect((yield* catalog.resolve(settings, "/workspace", environment)).spawn.command).toBe(
+        `${root}/old/vibe-acp`,
+      );
+      yield* fs.remove(`${root}/old/vibe-acp`);
+      expect(yield* catalog.inspect(settings, environment)).toMatchObject({
+        status: "missing_runner",
+      });
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(
+        layerResolver(() => Effect.die("Mistral CLI must not fetch the ACP registry")),
+      ),
+    ),
+  );
 
   it.effect("resolves a local command on the selected environment without the registry", () => {
     const requests: Array<string> = [];

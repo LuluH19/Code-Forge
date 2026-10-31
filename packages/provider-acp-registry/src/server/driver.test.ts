@@ -1,4 +1,8 @@
-import { AcpRegistryOperationError, ProviderInstanceId } from "@t3tools/contracts";
+import {
+  AcpRegistryOperationError,
+  ProviderInstanceId,
+  ProviderDriverKind,
+} from "@t3tools/contracts";
 import { AcpRegistrySettings } from "../settings.ts";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
@@ -43,51 +47,59 @@ function catalogWithInspection(
 }
 
 describe("acpRegistrySnapshotReadiness", () => {
-  it("treats a live empty command advertisement as an authoritative replacement", () => {
-    const provider = buildCheckedAcpRegistrySnapshot({
-      ...identity,
-      settings: decodeSettings({ agentId: "test-agent" }),
-      checkedAt: "2026-08-13T10:00:00.000Z",
-      inspection: {
-        status: "ready",
-        agentId: "test-agent",
-        version: "1.0.0",
-        distribution: "npx",
-        documentationUrl: "https://example.test/agent/setup",
-      },
-      probe: {
-        probe: {
-          instanceId: identity.instanceId,
-          ready: true,
-          icon: null,
-          authMethods: [],
-          models: [],
-          currentModelId: null,
-          configOptions: [],
-          sessionManagement: noSessionManagement,
+  it.each(["acpRegistry", "mistral"] as const)(
+    "%s treats empty command advertisements as authoritative",
+    (driverKind) => {
+      const provider = buildCheckedAcpRegistrySnapshot({
+        ...identity,
+        driverKind: ProviderDriverKind.make(driverKind),
+        settings: decodeSettings({ agentId: "test-agent" }),
+        checkedAt: "2026-08-13T10:00:00.000Z",
+        inspection: {
+          status: "ready",
+          agentId: "test-agent",
+          version: "1.0.0",
+          distribution: "npx",
+          documentationUrl: "https://example.test/agent/setup",
         },
-        slashCommands: [{ name: "stale" }],
-        skills: [{ name: "stale-skill", path: "stale", enabled: true }],
-      },
-    });
+        probe: {
+          probe: {
+            instanceId: identity.instanceId,
+            ready: true,
+            icon: null,
+            authMethods: [],
+            models: [],
+            currentModelId: null,
+            configOptions: [],
+            sessionManagement: noSessionManagement,
+          },
+          slashCommands: [{ name: "stale" }],
+          skills: [{ name: "stale-skill", path: "stale", enabled: true }],
+        },
+      });
+      expect(provider.driver).toBe(driverKind);
 
-    const replaced = applyAcpRegistryAvailableCommands(
-      provider,
-      Option.some({ slashCommands: [], skills: [] }),
-    );
-    expect(replaced.slashCommands).toEqual([]);
-    expect(replaced.skills).toEqual([]);
-    expect(applyAcpRegistryAvailableCommands(provider, Option.none()).slashCommands).toEqual([
-      { name: "stale" },
-    ]);
-    expect(provider.iconUrl).toBe(
-      "https://cdn.agentclientprotocol.com/registry/v1/latest/test-agent.svg",
-    );
-    expect(provider.setup).toMatchObject({
-      canAuthenticate: false,
-      documentationUrl: "https://example.test/agent/setup",
-    });
-  });
+      const replaced = applyAcpRegistryAvailableCommands(
+        provider,
+        Option.some({ slashCommands: [], skills: [] }),
+      );
+      expect(replaced.slashCommands).toEqual([]);
+      expect(replaced.skills).toEqual([]);
+      expect(applyAcpRegistryAvailableCommands(provider, Option.none()).slashCommands).toEqual([
+        { name: "stale" },
+      ]);
+      expect(provider.iconUrl).toBe(
+        "https://cdn.agentclientprotocol.com/registry/v1/latest/test-agent.svg",
+      );
+      expect(provider.setup).toMatchObject({
+        canAuthenticate: false,
+        documentationUrl:
+          driverKind === "mistral"
+            ? "https://github.com/mistralai/mistral-vibe"
+            : "https://example.test/agent/setup",
+      });
+    },
+  );
 
   it("keeps authentication unknown when an agent permits a discovery session before sign-in", () => {
     const snapshot = buildCheckedAcpRegistrySnapshot({
