@@ -31,6 +31,27 @@ const decodeServerSettingsPatch = Schema.decodeUnknownSync(ServerSettingsPatch);
 
 const FOLDED_SERVER_SETTINGS = { ...DEFAULT_SERVER_SETTINGS, projectSettingsFolded: true };
 
+it("replaces team routes without carrying old model options and can disable them", () => {
+  const instanceId = ProviderInstanceId.make("mistral");
+  const routing = { simple: { instanceId, model: "new" }, complex: null, local: null };
+  const updated = applyServerSettingsPatch(
+    {
+      ...DEFAULT_SERVER_SETTINGS,
+      delegationRouting: {
+        ...routing,
+        simple: { instanceId, model: "old", options: [{ id: "effort", value: "high" }] },
+      },
+    },
+    { delegationRouting: routing },
+  );
+  expect(updated.delegationRouting).toEqual(routing);
+  expect(
+    applyServerSettingsPatch(updated, {
+      delegationRouting: { simple: null, complex: null, local: null },
+    }).delegationRouting.simple,
+  ).toBeNull();
+});
+
 describe("fallbackTextGenerationModelSelection", () => {
   it("replaces and clears the fallback without carrying model options", () => {
     const fallbackModelSelection = { instanceId: ProviderInstanceId.make("codex"), model: "new" };

@@ -1,3 +1,4 @@
+import { resolveDelegationRoute } from "./delegationRouting.ts";
 import {
   CommandId,
   type RunId,
@@ -2121,6 +2122,7 @@ const make = Effect.gen(function* () {
         inheritedProviderInstanceId: inherited?.instanceId ?? null,
         inheritedModel: inherited?.model ?? null,
         inheritedOptions: inherited?.options ?? [],
+        delegationRouting: settings.delegationRouting,
         runtimeMode: limits.runtimeMode,
         interactionMode: limits.interactionMode,
         providers: providers.map((provider) => {
@@ -2182,6 +2184,12 @@ const make = Effect.gen(function* () {
           ? undefined
           : PeerForwarding.remoteTarget(callerScope, input.target.environmentId);
       if (input.target !== undefined && environmentId !== undefined) {
+        if (input.route !== undefined) {
+          return yield* failure(
+            "invalid_request",
+            "Team routes belong to this environment. For a linked environment, choose an explicit target from its orchestrator_capabilities.",
+          );
+        }
         yield* requireCapability(callerScope);
         const scope = yield* requireThreadScope(callerScope, "delegate_task");
         // The task's child runs as an ordinary thread there; this thread keeps the task.
@@ -2224,9 +2232,46 @@ const make = Effect.gen(function* () {
         operation: "delegate-task",
       });
       const isRetryOfAcceptedDelegation = yield* threadManagement.hasReceipt(commandId);
+      const route = input.route;
+      // Accepted commands replay their receipt even when the user has since removed the route.
+      if (isRetryOfAcceptedDelegation && route !== undefined) {
+        const replay = yield* threadManagement
+          .dispatch({
+            type: "delegated_task.request",
+            createdBy: "agent",
+            creationSource: "mcp",
+            commandId,
+            parentThreadId: scope.thread.threadId,
+            parentRunId: parentRun.id,
+            parentNodeId: parentRun.rootNodeId,
+            task: taskPrompt(input),
+            modelSelection: parent.thread.modelSelection,
+            runtimeMode: parent.thread.runtimeMode,
+            interactionMode: parent.thread.interactionMode,
+          })
+          .pipe(Effect.mapError(threadManagementFailure));
+        const task = replay.storedEvents.find((stored) => stored.event.type === "subagent.updated");
+        if (task?.event.type !== "subagent.updated") {
+          return yield* failure("orchestration_error", "Delegation receipt has no task.");
+        }
+        return yield* input.mode === "wait"
+          ? awaitTask(scope, task.event.payload.id, input.timeoutMs)
+          : readTask(scope, task.event.payload.id, false, true);
+      }
+      const requestedTarget =
+        route === undefined
+          ? input.target
+          : yield* serverSettings.getSettings.pipe(
+              Effect.mapError(() =>
+                failure("orchestration_error", "Unable to read team routing settings."),
+              ),
+              Effect.flatMap((settings) =>
+                resolveDelegationRoute(settings.delegationRouting, route, input.target),
+              ),
+            );
       const target = yield* resolveTargetRechecking({
         parent,
-        target: input.target,
+        target: requestedTarget,
         providers,
         skipProjectEnablementFilter: isRetryOfAcceptedDelegation,
       });

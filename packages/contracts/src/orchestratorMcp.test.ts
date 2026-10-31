@@ -11,6 +11,9 @@ const decodeDelegateTaskResult = Schema.decodeUnknownSync(OrchestratorMcpDelegat
 
 describe("orchestrator MCP contracts", () => {
   it("decodes cross-provider delegated task requests and durable results", () => {
+    const routed = decodeDelegateTaskInput({ task: "Review architecture", route: "complex" });
+    expect(routed.route).toBe("complex");
+    expect(() => decodeDelegateTaskInput({ task: "Review", route: "unknown" })).toThrow();
     const request = decodeDelegateTaskInput({
       task: "Inspect the workspace and report the result.",
       target: {
