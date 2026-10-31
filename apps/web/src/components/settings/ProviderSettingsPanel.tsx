@@ -1,3 +1,4 @@
+import { MistralCliInstructions } from "./MistralCliInstructions";
 import { AgentTeamSettings } from "./AgentTeamSettings";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
@@ -1321,7 +1322,21 @@ function ProviderInstanceRow({
       }
       canWriteSettings={canWriteSettings}
       setup={
-        mode === "editor" && driver === "antigravity" ? (
+        mode === "editor" && driver === "mistral" ? (
+          <>
+            <MistralCliInstructions />
+            {liveProvider?.installed && !readOnly ? (
+              <ProviderAuthenticationSection
+                key={`${environmentId}:${instanceId}`}
+                environmentId={environmentId}
+                environmentLabel={environmentLabel}
+                instanceId={instanceId}
+                provider={liveProvider}
+                readOnly={readOnly}
+              />
+            ) : null}
+          </>
+        ) : mode === "editor" && driver === "antigravity" ? (
           <ProviderSetupSection
             environmentId={environmentId}
             environmentLabel={environmentLabel}

@@ -28,19 +28,28 @@ Dans **Settings → Providers → Add provider**, choisir le fournisseur puis su
 son parcours de connexion. Les mécanismes Nightly sont conservés, notamment
 l'ajout de comptes ChatGPT et les méthodes annoncées par les agents ACP.
 
-**Mistral Vibe** est directement accessible dans cette fenêtre :
+**Mistral Vibe** utilise le CLI officiel, comme les autres fournisseurs :
 
-1. Cliquer sur **Mistral Vibe** et choisir le nom du compte.
-2. Cliquer sur **Continue to sign-in**.
-3. Suivre la méthode de connexion annoncée par Mistral Vibe.
-4. Sélectionner un modèle disponible dans une conversation.
+```sh
+uv tool install mistral-vibe
+vibe --setup
+```
 
-Mistral utilise l'agent officiel `mistral-vibe` du registre ACP. Le serveur de
-l'environnement choisi résout sa distribution et lance son authentification
-native ; le client n'invente pas de connexion OAuth. Une connexion réseau et le
-runtime requis par la distribution sont nécessaires. Les erreurs de préparation
-et d'authentification apparaissent dans le parcours existant. La déconnexion se
-fait depuis les paramètres du fournisseur lorsque l'agent la prend en charge.
+Python 3.12 ou plus récent est requis. Il est aussi possible de lancer `vibe`
+et de suivre sa configuration de connexion. Voir le
+[dépôt officiel](https://github.com/mistralai/mistral-vibe) pour les autres
+méthodes d’installation.
+
+Dans **Add provider**, choisir **Mistral Vibe**, puis **Next** et **Continue to
+sign-in**. Code Forge lance le `vibe-acp` de cette installation et reprend ses
+identifiants. Si le CLI propose une connexion dans l’application, suivre ce
+parcours ; sinon, utiliser `vibe --setup` dans le terminal de la machine qui
+exécute le serveur, puis actualiser le fournisseur.
+
+Le **Binary path** permet de sélectionner un autre `vibe-acp`. Par défaut,
+Code Forge privilégie celui qui est installé à côté du `vibe` principal, pour
+éviter de mélanger deux versions. Les installations Mistral précédemment ajoutées
+via ACP Registry restent utilisables ; le nouveau fournisseur natif est distinct.
 
 Les identifiants ne sont pas inclus dans le dépôt. Les services hébergés T3
 (comptes cloud, relais, publication et mises à jour) restent des intégrations

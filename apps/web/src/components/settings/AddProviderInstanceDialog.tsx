@@ -1,3 +1,4 @@
+import { MistralCliInstructions } from "./MistralCliInstructions";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
@@ -192,6 +193,7 @@ export function AddProviderInstanceDialog({
 
   const driverOption = providerClients.get(driver) ?? DEFAULT_DRIVER_OPTION;
   const isAcpRegistry = driver === ACP_REGISTRY_DRIVER_KIND;
+  const isMistral = driver === "mistral";
   const showRegistrySearch =
     !createdInstanceId &&
     !addingChatGptAccount &&
@@ -271,7 +273,11 @@ export function AddProviderInstanceDialog({
     if (navigation.kind === "blocked") {
       setHasAttemptedSubmit(true);
     }
-    if (isAcpRegistry && !isLocalAcp && navigation.kind === "navigate" && navigation.step === 2) {
+    if (
+      (isMistral || (isAcpRegistry && !isLocalAcp)) &&
+      navigation.kind === "navigate" &&
+      navigation.step === 2
+    ) {
       void handleSave();
       return;
     }
@@ -341,29 +347,6 @@ export function AddProviderInstanceDialog({
       }),
     );
     setHasAttemptedSubmit(false);
-  };
-
-  const handleMistralConfiguration = () => {
-    if (!readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
-    setDriver(ACP_REGISTRY_DRIVER_KIND);
-    setSelectedAcp(null);
-    setIsManualAcpConfiguration(true);
-    setConfigByDriver((existing) => ({
-      ...existing,
-      [ACP_REGISTRY_DRIVER_KIND]: {
-        source: "registry",
-        agentId: "mistral-vibe",
-        distribution: "auto",
-      },
-    }));
-    setIdentityByDriver((existing) =>
-      updateProviderIdentityDraft(existing, ACP_REGISTRY_DRIVER_KIND, {
-        label: "Mistral Vibe",
-        instanceIdOverride: null,
-      }),
-    );
-    setHasAttemptedSubmit(false);
-    setWizardStep(1);
   };
 
   const handleLmStudioConfiguration = () => {
@@ -438,7 +421,7 @@ export function AddProviderInstanceDialog({
       return;
     }
     onCreated?.(brandedId);
-    if (isAcpRegistry && !isLocalAcp) {
+    if (isMistral || (isAcpRegistry && !isLocalAcp)) {
       setCreatedInstanceId(brandedId);
       setIsSaving(false);
       setWizardStep(2);
@@ -468,7 +451,7 @@ export function AddProviderInstanceDialog({
           title="Add provider"
           description={<>Add an account or configure a provider on {environmentLabel}.</>}
         >
-          {isAcpRegistry ? (
+          {isAcpRegistry || isMistral ? (
             <AddProviderInstanceWizardSteps
               currentStep={wizardStep}
               summaries={wizardStepSummaries}
@@ -476,7 +459,7 @@ export function AddProviderInstanceDialog({
               steps={isLocalAcp ? LOCAL_ACP_WIZARD_STEPS : ACP_REGISTRY_WIZARD_STEPS}
               disabled={isSaving || isPreparingRegistryAgent || createdInstanceId !== null}
               identityStep={1}
-              prerequisite={{ step: 0, error: acpSelectionError }}
+              {...(isAcpRegistry ? { prerequisite: { step: 0, error: acpSelectionError } } : {})}
               onNavigation={applyWizardNavigation}
             />
           ) : (
@@ -511,16 +494,6 @@ export function AddProviderInstanceDialog({
                   onValueChange={selectDriver}
                   aria-labelledby="add-instance-driver-label"
                 />
-                <Button
-                  variant="outline"
-                  disabled={!canManageProviders || isPreparingRegistryAgent}
-                  onClick={handleMistralConfiguration}
-                >
-                  Mistral Vibe
-                </Button>
-                <p className="text-xs text-muted-foreground">
-                  Connect your Mistral account using the sign-in methods provided by Mistral Vibe.
-                </p>
                 <Button
                   variant="outline"
                   disabled={!canManageProviders || isPreparingRegistryAgent}
@@ -662,6 +635,7 @@ export function AddProviderInstanceDialog({
                 </div>
               ) : null}
 
+              {isMistral && wizardStep === identityStep ? <MistralCliInstructions /> : null}
               <SettingsGroup
                 variant="plain"
                 className={cn(wizardStep !== identityStep && "hidden")}
@@ -778,7 +752,7 @@ export function AddProviderInstanceDialog({
                     onClick={() => setAddingChatGptAccount(true)}
                   />
                 </>
-              ) : wizardStep < (isAcpRegistry ? 1 : 2) ? (
+              ) : wizardStep < (isAcpRegistry || isMistral ? 1 : 2) ? (
                 <Button
                   size="sm"
                   disabled={isPreparingRegistryAgent}
@@ -794,7 +768,7 @@ export function AddProviderInstanceDialog({
                 >
                   {isSaving
                     ? "Adding..."
-                    : isAcpRegistry && !isLocalAcp
+                    : isMistral || (isAcpRegistry && !isLocalAcp)
                       ? "Continue to sign-in"
                       : "Add instance"}
                 </Button>

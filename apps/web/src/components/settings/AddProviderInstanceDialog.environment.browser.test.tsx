@@ -188,24 +188,24 @@ describe("AddProviderInstanceDialog environment routing", () => {
     setup();
     settingsHooks.read.mockReturnValue({
       providerInstances: {
-        acpRegistry_mistral_vibe: { driver: "acpRegistry", enabled: true },
+        mistral: { driver: "mistral", enabled: true },
       },
     });
     await using _screen = await render(dialog());
-    await click("Mistral Vibe");
+    await act(async () => radio("Mistral Vibe")!.click());
+    await click("Next");
     expect(input("#add-provider-label").value).toBe("Mistral Vibe");
     await click("Continue to sign-in");
     expect(settingsHooks.mutate).toHaveBeenCalledWith({
       operation: "create",
-      instanceId: "acpRegistry_mistral_vibe_2",
+      instanceId: "mistral_2",
       instance: {
-        driver: "acpRegistry",
+        driver: "mistral",
         enabled: true,
         displayName: "Mistral Vibe",
-        config: { source: "registry", agentId: "mistral-vibe", distribution: "auto" },
       },
     });
-    expect(signInStep()?.textContent).toContain("remote-device/acpRegistry_mistral_vibe_2");
+    expect(signInStep()?.textContent).toContain("remote-device/mistral_2");
     expect(actions.onOpenChange).not.toHaveBeenCalled();
   });
 
