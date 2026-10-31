@@ -1,3 +1,4 @@
+import { AgentTeamSettings } from "./AgentTeamSettings";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import {
@@ -958,6 +959,14 @@ export function EnvironmentProviderSettings({
 
   return (
     <>
+      {projectIds.length === 0 ? (
+        <AgentTeamSettings
+          routing={settings.delegationRouting}
+          providers={serverProviders ?? EMPTY_SERVER_PROVIDERS}
+          readOnly={readOnly || !canWriteSettings}
+          onChange={(delegationRouting) => updateSettings({ delegationRouting })}
+        />
+      ) : null}
       <SettingsSection
         {...searchableSetting("providers")}
         variant="plain"

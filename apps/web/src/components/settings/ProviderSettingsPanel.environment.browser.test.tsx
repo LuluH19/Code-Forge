@@ -238,6 +238,39 @@ async function setup() {
 }
 
 describe("EnvironmentProviderSettings routing", () => {
+  it("saves team routes on the selected environment and can disable a route", async () => {
+    await setup();
+    await setProviders([provider()]);
+    await using screen = await render(panel());
+    await userEvent.click(page.getByRole("combobox", { name: "Simple tasks model" }));
+    await userEvent.click(page.getByRole("option", { name: "codex · Chosen", exact: true }));
+    expect(state.updateSettings).toHaveBeenLastCalledWith({
+      delegationRouting: {
+        simple: { instanceId: codexId, model: "chosen" },
+        complex: null,
+        local: null,
+      },
+    });
+    expect(state.updateEnvironmentIds).toContain(environmentId);
+    state.settings = {
+      ...state.settings,
+      delegationRouting: {
+        simple: { instanceId: codexId, model: "chosen" },
+        complex: null,
+        local: null,
+      },
+    };
+    await screen.rerender(panel());
+    await userEvent.click(page.getByRole("combobox", { name: "Simple tasks model" }));
+    await userEvent.click(page.getByRole("option", { name: "Disabled", exact: true }));
+    expect(state.updateSettings).toHaveBeenLastCalledWith({
+      delegationRouting: { simple: null, complex: null, local: null },
+    });
+    state.canWriteSettings = false;
+    await screen.rerender(panel());
+    await expect.element(page.getByRole("combobox", { name: "Simple tasks model" })).toBeDisabled();
+  });
+
   it("does not substitute another account when the requested instance was removed", async () => {
     await setup();
     await setProviders([provider()]);

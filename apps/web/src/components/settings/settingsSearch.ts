@@ -792,6 +792,15 @@ export const SETTINGS_SEARCH_ITEMS = [
     targetId: "snap-shot-enabled",
   },
   {
+    id: "agent-team",
+    title: "Agent team",
+    to: "/settings/providers",
+    searchTerms: [
+      "delegation routing simple complex local mistral claude sol lm studio qwen coordinator multi agent",
+    ],
+    providerSettingsOnly: true,
+  },
+  {
     id: "providers",
     title: "Providers",
     to: "/settings/providers",
