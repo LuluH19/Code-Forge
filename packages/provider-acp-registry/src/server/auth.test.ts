@@ -56,7 +56,7 @@ const catalog: AcpRegistrySupport.AcpRegistryCatalog["Service"] = {
 
 const makeHarness = (
   method: AcpSchema.AuthMethod,
-  failVerification = false,
+  failVerification: boolean | string = false,
   settings = decodeSettings({ agentId: "test-agent" }),
   providerInstanceId = instanceId,
 ) =>
@@ -129,7 +129,10 @@ const makeHarness = (
                   return yield* new AcpRequestError({
                     method: "session/new",
                     code: -32000,
-                    errorMessage: "Authentication required",
+                    errorMessage:
+                      typeof failVerification === "string"
+                        ? failVerification
+                        : "Authentication required",
                   });
                 return {
                   sessionId: "verified",
@@ -334,13 +337,18 @@ it.effect("cancels the login PTY and rejects further terminal input", () =>
 
 it.effect("does not report authentication when post-login verification fails", () =>
   Effect.gen(function* () {
-    const h = yield* makeHarness(terminalMethod, true);
+    const h = yield* makeHarness(
+      terminalMethod,
+      "Cannot load the Vibe config: default_timeout needs max_timeout_seconds. api_key=private-value",
+    );
     yield* h.controller.start("owner");
     yield* h.phase("waiting");
     h.exit(0);
     yield* h.phase("verifying");
     yield* Deferred.succeed(h.verify, undefined);
-    yield* h.phase("failed");
+    const failed = yield* h.phase("failed");
+    assert.include(failed.message ?? "", "default_timeout needs max_timeout_seconds");
+    assert.notInclude(failed.message ?? "", "private-value");
     assert.deepEqual(h.changed, []);
     assert.isTrue(h.killed());
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
