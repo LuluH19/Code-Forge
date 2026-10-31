@@ -170,6 +170,20 @@ describe("AddProviderInstanceDialog environment routing", () => {
     });
   });
 
+  it("adds an LM Studio instance without replacing other providers", async () => {
+    setup();
+    await using _screen = await render(dialog());
+    await click("LM Studio (local models)");
+    expect(input("#add-provider-label").value).toBe("LM Studio");
+    await click("Next");
+    await click("Add instance");
+    expect(settingsHooks.mutate).toHaveBeenCalledWith({
+      operation: "create",
+      instanceId: "opencode_lm_studio",
+      instance: { driver: "opencode", enabled: true, displayName: "LM Studio" },
+    });
+  });
+
   it("adds Mistral in the selected environment and continues to native sign-in", async () => {
     setup();
     settingsHooks.read.mockReturnValue({

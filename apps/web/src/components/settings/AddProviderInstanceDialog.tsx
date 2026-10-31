@@ -366,6 +366,21 @@ export function AddProviderInstanceDialog({
     setWizardStep(1);
   };
 
+  const handleLmStudioConfiguration = () => {
+    if (!readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
+    const localDriver = ProviderDriverKind.make("opencode");
+    setDriver(localDriver);
+    setIsManualAcpConfiguration(false);
+    setIdentityByDriver((existing) =>
+      updateProviderIdentityDraft(existing, localDriver, {
+        label: "LM Studio",
+        instanceIdOverride: null,
+      }),
+    );
+    setHasAttemptedSubmit(false);
+    setWizardStep(1);
+  };
+
   const handleLocalAcpConfiguration = () => {
     setDriver(ACP_REGISTRY_DRIVER_KIND);
     setSelectedAcp(null);
@@ -505,6 +520,17 @@ export function AddProviderInstanceDialog({
                 </Button>
                 <p className="text-xs text-muted-foreground">
                   Connect your Mistral account using the sign-in methods provided by Mistral Vibe.
+                </p>
+                <Button
+                  variant="outline"
+                  disabled={!canManageProviders || isPreparingRegistryAgent}
+                  onClick={handleLmStudioConfiguration}
+                >
+                  LM Studio (local models)
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  Uses OpenCode 2 to discover models from LM Studio on this environment at port
+                  1234. Start the LM Studio server, then select your local model in Agent team.
                 </p>
                 <MultipleAccountsNote environmentId={environmentId} driver={driver} />
               </div>
