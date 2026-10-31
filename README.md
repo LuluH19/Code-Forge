@@ -86,7 +86,8 @@ Pour Qwen, démarrer le serveur local dans LM Studio sur le port **1234**, puis
 ajouter **LM Studio (local models)** dans **Add provider**. OpenCode 2 est fourni
 comme dépendance de développement et découvre les modèles exposés par LM Studio.
 Actualiser les fournisseurs, puis choisir le modèle `lmstudio/…` dans **Local
-tasks**. `pnpm lmstudio:models` permet de consulter l’inventaire local. Dans une
+tasks**. `pnpm lmstudio:models` affiche l’inventaire OpenCode, dont les modèles
+préfixés par `lmstudio/`. Dans une
 installation desktop distribuée séparément, OpenCode 2 doit aussi être disponible
 sur la machine qui exécute le serveur. Un autre port ou une autre machine se
 configure dans les paramètres LM Studio d’OpenCode.
