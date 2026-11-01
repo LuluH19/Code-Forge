@@ -51,10 +51,29 @@ Code Forge privilégie celui qui est installé à côté du `vibe` principal, po
 éviter de mélanger deux versions. Les installations Mistral précédemment ajoutées
 via ACP Registry restent utilisables ; le nouveau fournisseur natif est distinct.
 
-Les identifiants ne sont pas inclus dans le dépôt. Les services hébergés T3
-(comptes cloud, relais, publication et mises à jour) restent des intégrations
-amont et ne constituent pas un hébergement Code Forge indépendant. Les noms
-internes et une partie de l'interface portent encore le nom T3 Code.
+Les identifiants ne sont pas inclus dans le dépôt. Code Forge utilise son propre
+serveur Node et sa base SQLite locale. La télémétrie et les mises à jour automatiques
+sont désactivées par défaut ; le catalogue des modèles est fourni avec le code.
+Aucun compte T3 Connect ni relais T3 n’est nécessaire. Les fournisseurs IA hébergés
+continuent de communiquer avec leurs services respectifs ; LM Studio reste local.
+
+## Héberger son propre serveur
+
+Le serveur et la base sont déjà inclus dans ce dépôt. Pour une installation distante,
+installer Code Forge et les CLI des fournisseurs sur ta machine serveur, puis lancer
+`pnpm dev` pour le développement. Le client web et son API utilisent la même origine.
+Pour distribuer une version compilée, construire le paquet serveur avec
+`node apps/server/scripts/cli.ts build`, puis lancer son entrée `apps/server/dist/bin.mjs`
+avec `node apps/server/dist/bin.mjs serve --home-dir /chemin/vers/code-forge-data`
+(voir `--help` pour les options d’écoute et d’association).
+
+Conserver le répertoire de données du serveur sur un disque persistant et sauvegarder
+sa base SQLite avec les fichiers de configuration et les secrets. Pour l’exposer sur
+Internet, utiliser ton domaine, HTTPS et le mécanisme d’association du serveur.
+Ne pas publier les secrets ni la base dans Git. Aucun serveur ou compte T3 n’est
+requis pour cette connexion directe. Le relais optionnel dans `infra/relay` reste
+une infrastructure distincte à déployer et configurer toi-même si tu en as besoin.
+Les variables optionnelles de ton infrastructure sont présentées dans `.env.example`.
 
 ## Documentation et skills
 
