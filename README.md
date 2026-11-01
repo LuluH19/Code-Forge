@@ -69,18 +69,27 @@ Code Forge conserve sa [licence MIT](LICENSE), ainsi que la
 
 ## Équipe d’agents et modèles locaux
 
-Dans **Settings → Providers → Agent team**, associer un modèle à chaque catégorie :
+Une seule fois, dans **Settings → Providers → Agent team**, associer un modèle
+à chaque catégorie :
 
 - **Simple tasks** : Mistral pour les petites tâches bien délimitées.
 - **Complex tasks** : Claude pour l’architecture, les bugs difficiles ou les revues.
 - **Local tasks** : un modèle LM Studio, par exemple Qwen.
 
-Le modèle choisi dans la conversation reste le coordinateur : démarrer avec Sol
-lui permet de distribuer les sous-tâches puis de réunir leurs résultats. Le choix
-de la catégorie est effectué par le coordinateur, pas par un score automatique
-de complexité. Une catégorie peut rester désactivée. Les réglages s’appliquent
-aux conversations de cet environnement, y compris celles pilotées à distance.
-Les agents enfants ne créent pas d’autres délégations automatiquement.
+Le modèle choisi dans la conversation reste le coordinateur. Une fois les routes
+configurées, il répartit automatiquement le travail à partir de ta demande
+habituelle : tu n’as pas besoin d’écrire « utilise mon équipe » ni de nommer les
+modèles dans chaque message. Il peut utiliser Qwen pour une exploration locale
+bien délimitée, Mistral pour des modifications simples et Claude pour les parties
+complexes, puis réunir et vérifier les résultats.
+
+Le coordinateur choisit les sous-tâches et leur catégorie ; il ne lance pas tous
+les modèles systématiquement. Une route désactivée n’est pas utilisée, et une
+consigne explicite de travailler seul ou avec un fournisseur précis reste
+prioritaire. Les réglages s’appliquent aux conversations de cet environnement,
+y compris celles pilotées à distance. Les agents enfants ne délèguent pas à leur
+tour. Cette répartition repose sur le comportement du coordinateur : elle ne
+constitue pas un ordonnanceur déterministe indépendant du modèle.
 
 Pour Qwen, démarrer le serveur local dans LM Studio sur le port **1234**, puis
 ajouter **LM Studio (local models)** dans **Add provider**. OpenCode 2 est fourni
@@ -99,9 +108,10 @@ catégorie l’enverrait à ce fournisseur. La conversation du coordinateur rest
 son propre fournisseur : utiliser Qwen pour un enfant ne rend pas une conversation
 Sol intégralement locale.
 
-Exemple : « Utilise mon équipe : confie à Mistral la mise à jour des liens, à Claude
-la revue d’architecture, et à Qwen l’analyse locale des fichiers. Intègre les
-résultats et vérifie le changement. »
+Exemple de demande normale : « Ajoute l’import de fichiers CSV, gère les erreurs
+et vérifie que les imports simultanés ne créent pas de doublons. » Le coordinateur
+organise lui-même l’exploration, l’implémentation et la revue selon les routes
+configurées.
 
 La connexion native des comptes et le serveur LM Studio doivent être disponibles
 pour les utiliser réellement. La délégation passe par les mêmes permissions,

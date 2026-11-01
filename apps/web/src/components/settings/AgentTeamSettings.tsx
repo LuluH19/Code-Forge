@@ -43,9 +43,11 @@ export function AgentTeamSettings({
   return (
     <SettingsSection id="agent-team" title="Agent team">
       <p className="text-xs text-muted-foreground">
-        The model running your conversation coordinates the team and receives delegated results.
-        Configure routes to let it choose a specialist. Disabled routes run no work; an unavailable
-        model reports an error instead of switching providers. Child agents do not delegate again.
+        Configure routes once. The model running your conversation automatically chooses suitable
+        specialists from your normal requests, collects their results, and checks the final change.
+        You do not need to name the team or models in each message. Disabled routes run no work;
+        unavailable models report an error instead of switching providers. Children do not delegate
+        again.
       </p>
       {routes.map((route) => {
         const selection = routing[route.value];
