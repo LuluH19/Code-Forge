@@ -5,6 +5,7 @@ import {
   type ServerPrepareTriageResult,
 } from "@t3tools/contracts";
 import * as Context from "effect/Context";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -15,8 +16,6 @@ import * as ServerConfig from "../config.ts";
 import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { buildTriageAppPrompt, type TriageSourceClone } from "./triagePrompt.ts";
 import { triageSourceCacheDir, writeTriageSession } from "./triageSession.ts";
-
-const T3CODE_REPOSITORY_URL = "https://github.com/pingdotgg/t3code";
 
 // No tty: a credential prompt would hang until the timeout, so git must fail
 // instead. An empty GIT_ASKPASS also skips core.askPass and SSH_ASKPASS helpers.
@@ -65,6 +64,9 @@ export const pickSourceRef = (lsRemoteOutput: string, version: string) => {
 };
 
 const make = Effect.gen(function* () {
+  const repositoryUrl = yield* Config.String("CODE_FORGE_SOURCE_REPOSITORY").pipe(
+    Config.withDefault(""),
+  );
   const config = yield* ServerConfig.ServerConfig;
   const git = yield* GitVcsDriver.GitVcsDriver;
   const fs = yield* FileSystem.FileSystem;
@@ -93,12 +95,7 @@ const make = Effect.gen(function* () {
     const directory = path.join(sourceDir, commit);
     yield* Effect.gen(function* () {
       yield* runGit("initSource", staging, ["init", "--quiet"], 10_000);
-      yield* runGit(
-        "addSourceRemote",
-        staging,
-        ["remote", "add", "origin", T3CODE_REPOSITORY_URL],
-        10_000,
-      );
+      yield* runGit("addSourceRemote", staging, ["remote", "add", "origin", repositoryUrl], 10_000);
       yield* runGit(
         "fetchSource",
         staging,
@@ -129,7 +126,7 @@ const make = Effect.gen(function* () {
     const listed = yield* runGit(
       "resolveSourceRef",
       sourceDir,
-      ["ls-remote", T3CODE_REPOSITORY_URL, tag, `${tag}^{}`, "refs/heads/main"],
+      ["ls-remote", repositoryUrl, tag, `${tag}^{}`, "refs/heads/main"],
       // Triage still starts without source; a dead network should not stall it.
       5_000,
     );
@@ -186,15 +183,17 @@ const make = Effect.gen(function* () {
 
   const prepare: TriageService["Service"]["prepare"] = Effect.fn("TriageService.prepare")(
     function* (input) {
-      const sourceClone = yield* startSourceClone().pipe(
-        Effect.catch((error) =>
-          Effect.succeed<TriageSourceClone>({
-            _tag: "failed",
-            serverVersion,
-            reason: error.message,
-          }),
-        ),
-      );
+      const sourceClone = repositoryUrl
+        ? yield* startSourceClone().pipe(
+            Effect.catch((error) =>
+              Effect.succeed<TriageSourceClone>({
+                _tag: "failed",
+                serverVersion,
+                reason: error.message,
+              }),
+            ),
+          )
+        : undefined;
       const session = yield* writeTriageSession({
         baseDir: config.baseDir,
         paths: config,

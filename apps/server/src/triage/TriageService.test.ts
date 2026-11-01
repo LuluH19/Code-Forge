@@ -1,3 +1,4 @@
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { GitCommandError } from "@t3tools/contracts";
 import { assert, it } from "@effect/vitest";
@@ -37,6 +38,13 @@ it("falls back to main when the server's version has no tag", () => {
 });
 
 const TestLayer = GitVcsDriver.layer.pipe(
+  Layer.provideMerge(
+    ConfigProvider.layer(
+      ConfigProvider.fromUnknown({
+        CODE_FORGE_SOURCE_REPOSITORY: "https://git.example.test/owner/code-forge",
+      }),
+    ),
+  ),
   Layer.provideMerge(ServerConfig.layerTest(process.cwd(), { prefix: "t3-triage-service-" })),
   Layer.provideMerge(VcsProcess.layer),
   Layer.provideMerge(NodeServices.layer),
@@ -159,4 +167,14 @@ it.effect("does not trust a folder without its own .git, even inside a repo at t
     assert.notInclude(commands, "rev-parse");
     assert.include(yield* readContext, "is not a complete checkout");
   }).pipe(Effect.provide(TestLayer)),
+);
+
+it.effect("keeps diagnostics local without a source repository configured", () =>
+  Effect.gen(function* () {
+    const { triage, commands } = yield* makeTriage().pipe(
+      Effect.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+    );
+    yield* triage.prepare({ client: {} });
+    assert.deepEqual(commands, []);
+  }).pipe(Effect.scoped, Effect.provide(TestLayer)),
 );
